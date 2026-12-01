@@ -14,35 +14,50 @@ ENTRY = "Solana is the internet's fast lane: send money, play a game, or buy a t
 MAX_CHARS = 200
 
 
-def validate_entry(text):
-    if not 1 <= len(text) <= MAX_CHARS or not text.strip():
-        raise ValueError(
-            f"Entry must be 1-{MAX_CHARS} non-whitespace characters, "
-            f"got {len(text)}"
-        )
-    # The brief requires a single line: no newline characters allowed.
+def _check_length(text):
+    if not text.strip():
+        raise ValueError("Entry must not be blank")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"Entry must be at most {MAX_CHARS} characters, got {len(text)}")
+
+
+def _check_single_line(text):
     if "\n" in text or "\r" in text:
-        raise ValueError("Entry must be a single line (no newline characters)")
-    # No control characters or tabs: the line must stay clean one-line copy.
-    if any(unicodedata.category(ch).startswith("C") for ch in text):
-        raise ValueError("Entry must not contain control characters")
+        raise ValueError("Entry must stay on one line (no newline characters)")
+
+
+def _check_no_controls(text):
+    bad = [ch for ch in text if unicodedata.category(ch).startswith("C")]
+    if bad:
+        raise ValueError(f"Entry must not contain control characters (found {len(bad)})")
+
+
+def _check_has_letter(text):
     if not any(ch.isalpha() for ch in text):
-        raise ValueError("Entry must contain at least one letter")
+        raise ValueError("Entry needs at least one letter")
+
+
+def validate_entry(text):
+    for check in (_check_length, _check_single_line, _check_no_controls, _check_has_letter):
+        check(text)
     return text
+
+
+def _output_path():
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if out_dir:
+        return Path(out_dir) / "entry.txt"
+    return Path(__file__).resolve().parent / "out" / "entry.txt"
 
 
 def main():
     entry = validate_entry(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        out_path = Path(out_dir) / "entry.txt"
-    else:
-        out_path = Path(__file__).resolve().parent / "out" / "entry.txt"
+    out_path = _output_path()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(entry, encoding="utf-8")
     # Read-back check: the written file must round-trip exactly.
     if out_path.read_text(encoding="utf-8") != entry:
-        raise ValueError("Read-back check failed: entry.txt does not match ENTRY")
+        raise ValueError("Read-back mismatch: entry.txt differs from ENTRY")
     print(
         f"Wrote entry ({len(entry)} chars, "
         f"{len(entry.encode('utf-8'))} bytes, single line) to {out_path}"
