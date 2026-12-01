@@ -32,7 +32,10 @@ def main():
     # Read-back check: the written file must round-trip exactly.
     if out_path.read_text(encoding="utf-8") != ENTRY:
         raise ValueError("Read-back check failed: entry.txt does not match ENTRY")
-    print(f"Wrote entry ({len(ENTRY)} chars, single line) to {out_path}")
+    print(
+        f"Wrote entry ({len(ENTRY)} chars, "
+        f"{len(ENTRY.encode('utf-8'))} bytes, single line) to {out_path}"
+    )
 
 
 if __name__ == "__main__":
